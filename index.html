@@ -94,15 +94,6 @@ header p{margin:4px 0 0;opacity:.85;font-size:13px}
 #vfull .vfhint{color:#a5a5d0;font-size:11px;text-align:center;padding:0 10px 12px;direction:rtl}
 .pic{position:relative;margin:10px 0;cursor:zoom-in}.pic img{width:100%;border-radius:10px;border:1px solid #e5e0f5;display:block;background:#fff}.pic .vexp{background:#ede9fe;border-color:#c4b5fd;color:#6d28d9}
 .figcap{font-size:12px;color:var(--muted);margin:6px 2px 0;text-align:center;line-height:1.5}
-/* flashcards */
-.flash{min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;position:relative}
-.flash .inner{font-size:17px;font-weight:700;line-height:1.6;padding:8px;width:100%}
-.flash .backface{font-weight:500;font-size:15px}
-.flash .hint{position:absolute;bottom:10px;left:0;right:0;font-size:11px;color:var(--muted)}
-.fnav{display:flex;gap:8px;margin-top:12px}
-.fnav button{flex:1;border:0;border-radius:12px;padding:12px;font-weight:800;font-size:14px;cursor:pointer}
-.fnav .no{background:#fee2e2;color:var(--bad)}
-.fnav .yes{background:#dcfce7;color:var(--ok)}
 /* quiz */
 .q{font-size:16px;font-weight:800;line-height:1.5;margin-bottom:12px}
 .opt{display:block;width:100%;text-align:left;background:#f8f7ff;border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;font-size:14.5px;cursor:pointer;line-height:1.45}
@@ -224,15 +215,14 @@ function pct(n,d){return d?Math.round(n/d*100):0}
 
 function lecProgress(lid){
  const d=DATA[lid], s=st(lid);
- const fl=Object.keys(s.flash).filter(k=>s.flash[k]).length, rc=Object.keys(s.recall).filter(k=>s.recall[k]).length;
- const nw=Math.round((pct(fl,d.flash.length)+(s.quizAtt?s.quizBest:0)+pct(rc,d.recall.length))/3);
+ const rc=Object.keys(s.recall).filter(k=>s.recall[k]).length;
+ const nw=Math.round(((s.quizAtt?s.quizBest:0)+pct(rc,d.recall.length))/2);
  let fl0=0;
  if(d.legacy){ /* old 4-part formula on the original items: saved progress never goes down */
   const L=d.legacy;
-  const b=pct(Object.keys(s.flash).filter(k=>s.flash[k]&&+k<L.flash).length,L.flash);
   const c=s.quizAtt?s.quizBest:0;
   const e=pct(Object.keys(s.recall).filter(k=>s.recall[k]&&+k<L.recall).length,L.recall);
-  fl0=Math.round((b+c+e)/3);
+  fl0=Math.round((c+e)/2);
  }
  return Math.max(nw,fl0);
 }
@@ -284,7 +274,7 @@ function picker(subj){
    const dd=DATA[lid], p=lecProgress(lid);
    h+=`<button class="card subj" onclick="goLec('${lid}')">
      <h2>Lecture ${i+1}</h2><div class="lec">${t}</div>
-     <div class="pct">${dd.slides?dd.slides+" slides · ":""}${dd.flash.length} cards · ${dd.quiz.length} quiz Qs · ${dd.recall.length} recall Qs</div>
+     <div class="pct">${dd.slides?dd.slides+" slides · ":""}${dd.quiz.length} quiz Qs · ${dd.recall.length} recall Qs</div>
    </button>`;
   }else{
    h+=`<div class="card subj" style="opacity:.55;cursor:default">
@@ -297,7 +287,7 @@ function picker(subj){
 }
 
 function tabsHtml(sid){
- const t=[["learn","Learn"],["cards","Cards"],["notes","Notes"],["quiz","Quiz"],["recall","Recall"],["prog","Progress"]];
+ const t=[["learn","Learn"],["notes","Notes"],["quiz","Quiz"],["recall","Recall"],["prog","Progress"]];
  return `<div class="tabs">`+t.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')">${l}</button>`).join("")+`</div>`;
 }
 
@@ -357,43 +347,7 @@ function learn(sid){
  return h;
 }
 
-/* ---------- flashcards ---------- */
-function getDeck(sid){
- if(!deck){
-  const d=DATA[sid], s=st(sid);
-  deck=d.flash.map((c,i)=>i);
-  if(deckMode==="todo")deck=deck.filter(i=>!s.flash[i]);
-  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
- }
- return deck;
-}
-function cards(sid){
- const d=DATA[sid], s=st(sid);
- const mastered=Object.keys(s.flash).filter(k=>s.flash[k]).length;
- const dk=getDeck(sid);
- if(fi>=dk.length){
-  deck=null;
-  return `<div class="card center"><div class="score-big">Done</div>
-   <p>You finished this deck. Mastered ${mastered}/${d.flash.length} cards.</p>
-   <button class="btn" onclick="restartDeck('${sid}','all')">Review all again</button>
-   <button class="btn ghost" onclick="restartDeck('${sid}','todo')">Only cards not mastered (${d.flash.length-mastered})</button></div>`;
- }
- const c=d.flash[dk[fi]];
- return `<div class="card">
-  <div class="prog">Card ${fi+1}/${dk.length} · mastered ${mastered}/${d.flash.length}</div>
-  <div class="flash card" style="margin:0;box-shadow:none;border:2px dashed #c7d2fe" onclick="flip()">
-   <div class="inner ${flipped?'backface':''}">${flipped?c.b:c.f}</div>
-   <div class="hint">${flipped?'':'tap to flip'}</div>
-  </div>
-  ${flipped?`<div class="fnav"><button class="no" onclick="flashAns('${sid}',false)">مش عرفتها</button><button class="yes" onclick="flashAns('${sid}',true)">عرفتها ✓</button></div>`:""}
- </div>`;
-}
-function flip(){flipped=true;render()}
-window.flip=flip;
-function flashAns(sid,ok){ const s=st(sid);const dk=getDeck(sid); s.flash[dk[fi]]=ok;save(); fi++;flipped=false;render(); }
-window.flashAns=flashAns;
-function restartDeck(sid,mode){deck=null;deckMode=mode;fi=0;flipped=false;render()}
-window.restartDeck=restartDeck;
+
 
 /* ---------- quiz ---------- */
 function quiz(sid){
@@ -524,9 +478,8 @@ window.toggleNotesTop=toggleNotesTop;
 /* ---------- progress ---------- */
 function prog(sid){
  const d=DATA[sid], s=st(sid);
- const fm=Object.keys(s.flash).filter(k=>s.flash[k]).length;
  const rd=Object.keys(s.recall).filter(k=>s.recall[k]).length;
- const rows=[["Cards mastered", fm, d.flash.length],["Recall answered right", rd, d.recall.length]];
+ const rows=[["Recall answered right", rd, d.recall.length]];
  let h=`<div class="card"><h3 style="margin-top:0">Your progress</h3>`;
  for(const [l,n,m] of rows){
   h+=`<div class="prow"><div class="lbl">${l}</div><div class="bar"><div style="width:${pct(n,m)}%"></div></div><div class="val">${n}/${m}</div></div>`;
@@ -754,7 +707,7 @@ function planState(){
    {let at=0;order.forEach((dd,di)=>{const c=Math.floor(items.length/6)+(di<items.length%6?1:0);for(let z=0;z<c;z++){const it=items[at++];S.plan[w][dd].push({s:it.s,l:it.l,done:false})}})}
    const by={};items.forEach(it=>{(by[it.s]=by[it.s]||[]).push(it.l+1)});
    const parts=keys.filter(k=>by[k]).map(k=>{const a=by[k];return SUBJECTS[k].short+" "+(a.length>1?a[0]+"-"+a[a.length-1]:a[0])});
-   if(parts.length)S.plan[w][5].push({s:"rev",l:-1,done:false,label:"مراجعة الأسبوع: "+parts.join(" + ")+" (كروت + كويز + تسميع)"});
+   if(parts.length)S.plan[w][5].push({s:"rev",l:-1,done:false,label:"مراجعة الأسبوع: "+parts.join(" + ")+" (كويز + تسميع)"});
   }
   S.planV=2;
   save();
@@ -775,7 +728,7 @@ function planState(){
     let at=0;order.forEach((dd,di)=>{const c=Math.floor(items.length/6)+(di<items.length%6?1:0);for(let z=0;z<c;z++)np[w][dd].push(items[at++])});
     const by={};items.forEach(it=>{(by[it.s]=by[it.s]||[]).push(it.l+1)});
     const parts=keys.filter(k=>by[k]).map(k=>{const a=by[k].sort((x,y)=>x-y);return SUBJECTS[k].short+" "+(a.length>1?a[0]+"-"+a[a.length-1]:a[0])});
-    if(parts.length)np[w][5].push({s:"rev",l:-1,done:false,auto:true,label:"مراجعة الأسبوع: "+parts.join(" + ")+" (كروت + كويز + تسميع)"});
+    if(parts.length)np[w][5].push({s:"rev",l:-1,done:false,auto:true,label:"مراجعة الأسبوع: "+parts.join(" + ")+" (كويز + تسميع)"});
    }
    keep.forEach(it=>{(it.s==="rev"?np[1][5]:np[1][6]).push(it)});
    S.plan=np;S.planStart="2026-11-28";
@@ -812,7 +765,7 @@ function revLabel(w,it){
  if(it.label&&!it.auto&&!it.lecs)return it.label;
  const l=revLecs(w,it);
  if(!l.length)return "مراجعة الأسبوع: لسه مفيش محاضرات متعلّم عليها «تم» (أو اختار المحاضرات من تعديل اليوم)";
- return "مراجعة الأسبوع: "+revText(l).join(" + ")+" · "+l.length+(l.length===1?" lecture":" lectures")+" (كروت + كويز + تسميع)";
+ return "مراجعة الأسبوع: "+revText(l).join(" + ")+" · "+l.length+(l.length===1?" lecture":" lectures")+" (كويز + تسميع)";
 }
 function planStats(){
  const p=planState();
@@ -966,21 +919,20 @@ window.planDel=planDel;
 /* ---------- guided tour ---------- */
 const TOUR=[
  {go:null,sel:null,text:"أهلاً بيك في Jino Study! دي جولة سريعة على كل المميزات. دقيقة واحدة بس."},
- {go:"home",sel:".subj",text:"كل بطاقة مادة فيها محاضرات كاملة: شرح وكروت وكويز وتسميع ونوتس. دوس على المادة تفتح قائمة المحاضرات."},
- {go:"home",sel:".wrp",text:"Wrapped الأسبوع: دوس عليه تشوف أرقامك آخر 7 أيام (أيام المذاكرة، الأسئلة والدقة، الكروت، أكتر محاضرة) كشرايح تدوس عشان تكمّل. الأرقام بتتحسب من وقت ما اتضافت الميزة."},
+ {go:"home",sel:".subj",text:"كل بطاقة مادة فيها محاضرات كاملة: شرح وكويز وتسميع ونوتس. دوس على المادة تفتح قائمة المحاضرات."},
+ {go:"home",sel:".wrp",text:"Wrapped الأسبوع: دوس عليه تشوف أرقامك آخر 7 أيام (أيام المذاكرة، الأسئلة والدقة، التسميع، أكتر محاضرة) كشرايح تدوس عشان تكمّل. الأرقام بتتحسب من وقت ما اتضافت الميزة."},
  {go:"subj:ct",sel:".subj",text:"صفحة المحاضرات: كل محاضرة متضافة بتظهر بمحتواها. دوس على المحاضرة تفتحها."},
- {go:["ct1","learn"],sel:".tabs",text:"التبويبات الستة جوه كل محاضرة: Learn للشرح، Cards للحفظ، Notes لمراجعة سريعة قبل الكويز، Quiz للاختبار، Recall للتسميع، Progress لمتابعة مستواك."},
+ {go:["ct1","learn"],sel:".tabs",text:"التبويبات جوه كل محاضرة: Learn للشرح، Notes لمراجعة سريعة قبل الكويز، Quiz للاختبار، Recall للتسميع، Progress لمتابعة مستواك."},
  {go:["ct1","learn"],sel:".langbtn",text:"سويتش اللغة: حرّكه لناحية ع يظهر الترجمة العربية تحت كل فقرة إنجليزي في السكشن ده بس، وارجعه EN يرجع إنجليزي بس."},
  {go:["ct1","learn"],sel:".sec .blk p",text:"دوس على أي كلمة إنجليزية في الشرح تطلعلك ترجمتها العلمية بالعربي ومعناها ونطقها. ولو حددت جملة، تظهر ترجمة الفقرة كلها. الكلمات اللي مش في القاموس هتقولك بصراحة إن مفيش ترجمة."},
  {go:["ct1","learn"],sel:".chip",text:"المصطلحات المهمة آخر كل سكشن: دوس على المصطلح يظهر تعريفه إنجليزي وعربي."},
  {go:["ct1","learn"],sel:".svgfig",text:"الرسومات دي 2D مسطّحة بتشرح الخلية والأنسجة والمخ والجانتري. الأرقام الصفرا على الرسمة بتفسرها القايمة تحتها."},
  {go:["ct1","learn"],sel:".svgfig",text:"الرسومات التوضيحية (2D) كمان: دوس على الرسمة أو زرار «⤢ تكبير» تفتح على الشاشة كلها بحجم كبير، حرّكها بإصبعك وكبّرها بزراري + و −."},
  {go:["ct1","learn"],sel:".pic",text:"صور من سلايدات المحاضرة: أشعة وصور أجهزة ورسومات حقيقية من السلايدات نفسها وسط السكاشن (مش كل محاضرة فيها صور). دوس على الصورة تفتح بالحجم الكبير، حرّكها بإصبعك وكبّرها بزراري + و −."},
- {go:["ct1","cards"],sel:".flash",text:"كروت الحفظ: دوس على الكارت يتقلب، وبعدين قيّم نفسك بصراحة: عرفتها ولا مش عرفتها."},
  {go:["ct1","notes"],sel:".nlist",text:"تبويب Notes (قبل الكويز): مراجعة سريعة، بيطلّعلك لوحده أهم نقاط المحاضرة مترتبة بالأهمية (★ الأهم الأول)، من غير ما تكتب حاجة. زرار «الأهم بس» يعرضلك أهم النقاط بس، ولو دوست «عرض الكل» تشوف الباقي والمصطلحات الأساسية."},
  {go:["ct1","quiz"],sel:".card",text:"الكويز: اختر إجابة وشوف التصحيح والشرح بالعربي فوراً. درجتك بتتسجل وأفضل نتيجة بتتحفظ لكل محاضرة لوحدها."},
  {go:["ct1","recall"],sel:".card",text:"التسميع: جاوب من دماغك الأول، وبعدين اعرض الإجابة النموذجية وقارن وقيّم نفسك."},
- {go:["ct1","prog"],sel:".card",text:"صفحة التقدم: كام سؤال/كارت خلصت في كل جزء من المحاضرة دي، وأفضل درجة كويز، وعدد المحاولات. التقدم بيتسجل على جهازك ده بس."},
+ {go:["ct1","prog"],sel:".card",text:"صفحة التقدم: كام سؤال خلصت في كل جزء من المحاضرة دي، وأفضل درجة كويز، وعدد المحاولات. التقدم بيتسجل على جهازك ده بس."},
  {go:"plan",sel:".card",text:"جدول المذاكرة: خطة مقترحة جاهزة لكل المواد الخمسة (حوالي 10 محاضرات في الأسبوع من السبت للخميس والجمعة مراجعة)، علامة «اليوم» بتتحرك لوحدها حسب التاريخ، وتقدر تضيف وتمسح وتعلّم الجلسة لما تخلصها. والمحاضرات الموجودة في التطبيق ليها زرار (افتح) يوديك عليها على طول."},
  {go:"plan",sel:".sess.late",text:"المحاضرات المتأخرة: لو أسبوع خلص وفي محاضرة مش متعلّم عليها «تم»، بتظهر الأسبوع اللي بعده في نفس يوم محاضرة نفس المادة، بعلامة حمرا «متأخرة» ومكتوب منين جت. علّمها «تم» وتختفي. ولو المادة مفيهاش محاضرات تانية، بتظهر في أقرب يوم باقي."},
  {go:"plan",sel:".editday",text:"زرار «تعديل اليوم»: غيّر عدد محاضرات اليوم ده وإختار أنهي محاضرات بالظبط. وفي يوم الجمعة، المراجعة بتتبني من المحاضرات اللي علّمت عليها «تم» الأسبوع ده، وتقدر تعدّلها بإيدك."},
@@ -1033,9 +985,9 @@ function render(){
   return;
  }
  headerSubj(cur);
- let body="";
+ if(tab==="cards")tab="learn";let body="";
  if(tab==="learn")body=learn(cur);
- else if(tab==="cards")body=cards(cur);
+ 
  else if(tab==="quiz")body=quiz(cur);
  else if(tab==="recall")body=recall(cur);
  
@@ -1057,7 +1009,7 @@ function weekStats(){
 }
 function wrappedCard(){
  const w=weekStats();
- return `<button class="card wrp" onclick="wrapOpen()"><div><b>Wrapped الأسبوع ✨</b><div class="small" style="color:#fff;opacity:.85">${w.days} يوم · ${w.q} سؤال · ${w.f+w.r} كارت وتسميع</div></div><span class="wgo">شوف</span></button>`;
+ return `<button class="card wrp" onclick="wrapOpen()"><div><b>Wrapped الأسبوع ✨</b><div class="small" style="color:#fff;opacity:.85">${w.days} يوم · ${w.q} سؤال · ${w.r} سؤال تسميع</div></div><span class="wgo">شوف</span></button>`;
 }
 let wrapI=0;
 function wrapSlides(){
@@ -1067,7 +1019,7 @@ function wrapSlides(){
  return [
   {h:"أسبوعك يا جينو",big:w.days+"/7",t:"أيام ذاكرت فيها آخر 7 أيام"},
   {h:"الأسئلة",big:String(w.q),t:"سؤال جاوبته (كويز). الصح: "+w.c+" · الدقة "+w.acc+"%. "+em},
-  {h:"الحفظ والتسميع",big:String(w.f+w.r),t:w.f+" كارت و "+w.r+" سؤال تسميع قيّمت نفسك فيهم"},
+  {h:"التسميع",big:String(w.r),t:w.r+" سؤال تسميع قيّمت نفسك فيهم"},
   {h:"أكتر محاضرة ذاكرتها",big:"📚",t:tn}
  ];
 }
@@ -1087,7 +1039,6 @@ window.wrapNext=wrapNext;
 /* hooks */
 (function(){
  const oa=window.ans;window.ans=function(sid,i){const q=DATA[sid].quiz[qi];const was=qlock;oa(sid,i);if(!was&&q)logAct("q",i===q.a,sid)};
- const of=window.flashAns;window.flashAns=function(sid,ok){logAct("f",ok,sid);of(sid,ok)};
  const orr=window.recallAns;window.recallAns=function(sid,ok){logAct("r",ok,sid);orr(sid,ok)};
  const ogl=window.goLec;window.goLec=function(l,t){if(l&&DATA[l]){S.last=l;save()}ogl(l,t)};
 })();
