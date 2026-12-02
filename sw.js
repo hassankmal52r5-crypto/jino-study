@@ -1,5 +1,5 @@
-const CACHE = "jinostudy-v38";
-const ASSETS = ["./", "index.html", "manifest.webmanifest", "figs.js", "extra.js", "figs2.js", "icon-192.svg", "icon-512.svg", "icon-maskable-512.svg", "icon-quiz-192.png"];
+const CACHE = "jinostudy-v39";
+const ASSETS = ["./", "index.html", "manifest.webmanifest", "figs.js", "extra.js", "figs2.js", "figs3_np.js", "figs3_photo.js", "figs3_tech.js", "icon-192.svg", "icon-512.svg", "icon-maskable-512.svg", "icon-quiz-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map(a=>new Request(a,{cache:"reload"})))).then(() => self.skipWaiting()));
 });
@@ -7,7 +7,7 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // inject the extra.js loader into served HTML (no index.html edit needed)
-const TAG = '<script src="figs2.js" defer></' + 'script><script src="extra.js" defer></' + 'script>';
+const TAG = '<script src="figs2.js" defer></' + 'script><script src="figs3_np.js" defer></' + 'script><script src="figs3_photo.js" defer></' + 'script><script src="figs3_tech.js" defer></' + 'script><script src="extra.js" defer></' + 'script>';
 function inject(res, req) {
   if (!res || !res.ok || req.mode !== "navigate") return Promise.resolve(res);
   const ct = res.headers.get("content-type") || "";
