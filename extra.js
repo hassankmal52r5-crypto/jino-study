@@ -881,3 +881,93 @@ try{
 }catch(e){}
 try{if(typeof render==="function")render()}catch(e){}
 })();
+
+/* ===== Strand D: plan restart + today-only view (jino-lab only) ===== */
+(function(){
+  if(typeof PLAN_WEEKS==="undefined"||typeof planState!=="function")return; /* jino-study has no plan */
+  /* --- sync LECTURES with the new 3-lecture lists (plan labels/counts read LECTURES) --- */
+  try{ if(typeof LECTURES!=="undefined"){ if(SUBJECTS.ct&&SUBJECTS.ct.titles)LECTURES.ct=SUBJECTS.ct.titles.slice(); if(SUBJECTS.bio&&SUBJECTS.bio.titles)LECTURES.bio=SUBJECTS.bio.titles.slice(); } }catch(e){}
+  /* --- one-time restart: rebuild plan from today (week of Sat 28 Nov), new lectures --- */
+  if(!S.__planRestartV4){
+    S.__planRestartV4=1;
+    S.plan=null; S.planV=null;
+    S.planStart="2026-11-28"; /* keep Sat-anchored weeks; week 1 = Wed(today)..Fri */
+    save();
+  }
+  function genPlanV3(){
+    const keys=Object.keys(SUBJECTS), tot={}, ptr={}; let N=0;
+    keys.forEach(k=>{tot[k]=LECTURES[k].length;ptr[k]=0;N+=tot[k]});
+    const queue=[];
+    for(let n=0;n<N;n++){
+      let best=null,bv=-1;
+      keys.forEach(k=>{ if(ptr[k]<tot[k]){const v=(tot[k]-ptr[k])/tot[k]; if(v>bv+1e-9){bv=v;best=k}} });
+      queue.push({s:best,l:ptr[best]});ptr[best]++;
+    }
+    const w1n=Math.min(6,Math.ceil(N/PLAN_WEEKS));
+    const rem=N-w1n, base=Math.floor(rem/(PLAN_WEEKS-1)), extra=rem%(PLAN_WEEKS-1);
+    const perWeek=[w1n]; for(let w=2;w<=PLAN_WEEKS;w++)perWeek.push(base+((w-2)<extra?1:0));
+    S.plan={}; let at=0;
+    for(let w=1;w<=PLAN_WEEKS;w++){
+      S.plan[w]={6:[],0:[],1:[],2:[],3:[],4:[],5:[]};
+      const items=queue.slice(at,Math.min(at+perWeek[w-1],N)); at+=items.length;
+      const days=(w===1)?[3,4]:[6,0,1,2,3,4]; /* week 1: Wed+Thu only (plan starts today Wed) */
+      let a=0;
+      days.forEach((dd,di2)=>{const c=Math.floor(items.length/days.length)+(di2<items.length%days.length?1:0);for(let z=0;z<c;z++){const it=items[a++];S.plan[w][dd].push({s:it.s,l:it.l,done:false})}});
+      const by={};items.forEach(it=>{(by[it.s]=by[it.s]||[]).push(it.l+1)});
+      const parts=keys.filter(k=>by[k]).map(k=>{const a2=by[k];return SUBJECTS[k].short+" "+(a2.length>1?a2[0]+"-"+a2[a2.length-1]:a2[0])});
+      if(parts.length)S.plan[w][5].push({s:"rev",l:-1,done:false,label:"مراجعة الأسبوع: "+parts.join(" + ")+" (كويز + تسميع)"});
+    }
+    S.planV=4; save();
+  }
+  planState=function(){ if(!S.plan||S.planV!==4)genPlanV3(); return S.plan; };
+  window.planState=planState;
+  /* --- today-only view --- */
+  planView=function(){
+    const p=planState(); const di=dateInfo(); const stats=planStats();
+    let w=(di.state==="after")?PLAN_WEEKS:di.week;
+    const weekDone=ww=>{const wp=p[ww];return wp&&Object.values(wp).every(dl=>dl.every(x=>x.done))};
+    while(w<PLAN_WEEKS&&weekDone(w))w++;
+    planWeek=w;
+    const jsDay=(di.state==="in")?di.jsd:3;
+    const dayMeta=DAYS.find(d=>d[0]===jsDay)||DAYS[4];
+    const LI=lateInfo();
+    const wp=p[w]||{};
+    const wkItems=[]; Object.values(wp).forEach(dl=>dl.forEach(x=>wkItems.push(x)));
+    const wkDone=wkItems.filter(x=>x.done).length;
+    const list=wp[jsDay]||[];
+    let h=`<div class="card"><h3 style="margin-top:0">مذاكرة النهارده · Today</h3>
+    <p class="small" dir="rtl" style="margin-top:0;text-align:right">الخطة اتجددت من النهارده على المحاضرات الجديدة. هنا بتشوف مذاكرة يومك بس: كل يوم يظهر لوحده، والجمعة مراجعة للأسبوع كله. لما تخلّص الأسبوع ده كله (مع مراجعة الجمعة) الأسبوع اللي بعده هيظهر لوحده. محاضرة فاتتك؟ بتظهرلك هنا تاني يوم عليها علامة «متأخرة». تقدر تعدّل يومك زي ما تحب من «تعديل اليوم» أو تضيف من «+ إضافة».</p>
+    <div class="pct" style="margin:2px 0">أسبوع ${w} من ${PLAN_WEEKS} · ${wkDone}/${wkItems.length} sessions done</div>
+    <div class="bar" style="margin:8px 0"><div style="width:${pct(wkDone,wkItems.length)}%"></div></div>
+    <div class="pct">${stats.done}/${stats.total} total · ${stats.pct}%</div>
+    <button class="btn shplanbtn" style="margin-top:8px;width:100%" onclick="shPlanOpen()">📤 شارك خطتي · Share my plan</button></div>
+    <div class="card" style="padding:12px"><div class="daycol" style="min-width:0">
+    <div class="dh"><b>${dayMeta[1]} · ${dayMeta[2]} <small style="font-weight:600;color:#6b7280">${fmtD(dayDate(w,jsDay))}</small></b><span class="today">اليوم</span><span style="display:flex;gap:6px"><button class="chk editday" style="background:#fef3c7;color:#92400e;border:0;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer" onclick="planEditOpen(${jsDay})">تعديل اليوم</button><button class="chk" style="background:#eef2ff;color:#3730a3;border:0;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer" onclick="planForm(${jsDay})">+ إضافة</button></span></div>`;
+    if(planEdit&&planEdit.jsd===jsDay)h+=planEditorHTML(jsDay);
+    if(planFormDay===jsDay){
+      h+=`<div class="addbox"><select id="pf-subj" onchange="planLecOpts()"><option value="ct">Basic CT Radiography</option><option value="bio">Radiobiology</option><option value="np">Nuclear Medicine Physics</option><option value="photo">Radiographic Photography</option><option value="tech">Radiographic Technique II</option><option value="rev">مراجعة / Review</option></select> <select id="pf-lec"></select> <button class="btn" style="margin-top:6px;padding:10px" onclick="planAdd(${jsDay})">أضف لليوم دا</button></div>`;
+    }
+    const lateL=LI.at[w+"|"+jsDay]||[];
+    lateL.forEach(x=>{ const s=x.it,lid=s.s+(s.l+1),inApp=!!DATA[lid];
+      h+=`<div class="sess late"><div class="dot" style="background:#dc2626"></div><div class="si"><span class="ltag">متأخرة</span>${SUBJECTS[s.s].name} - Lec ${s.l+1}: ${LECTURES[s.s][s.l]}<small>من أسبوع ${x.w} · ${DAYS.find(d=>d[0]===x.jd)[1]}</small></div> ${inApp?`<button class="chk" style="background:var(--grad);color:#fff;border:0" onclick="goLec('${lid}')">افتح</button>`:''} <button class="chk" onclick="planToggleLate(${x.w},${x.jd},${x.i})">تم</button></div>`; });
+    if(!list.length&&!lateL.length)h+=`<div class="small" style="margin:8px 0">مفيش جلسات النهارده - راحة 😌</div>`;
+    list.forEach((s,i)=>{
+      const label=s.s==="rev"?revLabel(w,s):(SUBJECTS[s.s].name+" - Lec "+(s.l+1)+": "+LECTURES[s.s][s.l]);
+      const lid=s.s+(s.l+1); const inApp=(s.s!=="rev"&&DATA[lid]);
+      h+=`<div class="sess ${s.done?'done':''}"><div class="dot"></div><div class="si">${label}<small>${s.s==="rev"?"مراجعة أسبوعية":(inApp?"موجودة في التطبيق ✅":"")}</small>${(LI.from[w+"|"+jsDay+"|"+i]&&!s.done)?`<small class="lnote">متأخرة ← ظاهرة في أسبوع ${LI.from[w+"|"+jsDay+"|"+i].w} يوم ${DAYS.find(d=>d[0]===LI.from[w+"|"+jsDay+"|"+i].jd)[1]}</small>`:""}</div> ${inApp?`<button class="chk" style="background:var(--grad);color:#fff;border:0" onclick="goLec('${lid}')">افتح</button>`:''} <button class="chk" onclick="planToggle(${jsDay},${i})">${s.done?'✓':'تم'}</button> <button class="del" onclick="planDel(${jsDay},${i})">حذف</button></div>`; });
+    h+=`</div></div>`;
+    return h;
+  };
+  window.planView=planView;
+  if(typeof cur!=="undefined"&&cur==="plan"&&typeof render==="function")render();
+})();
+
+/* ===== Restore lecture images (new CT 1-3 / Radiobiology 1-3) ===== */
+(function(){
+  try{
+    if(!window.PICS2||typeof PICS==="undefined")return;
+    ["ct1","ct2","ct3","bio1","bio2","bio3"].forEach(k=>{delete PICS[k]});
+    Object.assign(PICS, window.PICS2);
+    if(typeof hydrate==="function")hydrate();
+  }catch(e){}
+})();
