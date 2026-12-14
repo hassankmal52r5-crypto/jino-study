@@ -1,4 +1,4 @@
-const CACHE = "jinostudy-v45";
+const CACHE = "jinostudy-v46";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "figs.js", "extra.js", "jino-more.js", "jino-bio5.js", "figs2.js", "figs3_np.js", "figs3_photo.js", "figs3_tech.js", "icon-192.svg", "icon-512.svg", "icon-maskable-512.svg", "icon-quiz-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map(a=>new Request(a,{cache:"reload"})))).then(() => self.skipWaiting()));
@@ -14,7 +14,7 @@ const TAG = '<script src="figs2.js' + V + '" defer></' + 'script><script src="fi
 const BOOT_CSS = '<style id="bootcss">#boot{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:#f5f3ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#4c1d95}#boot .sp{width:38px;height:38px;border-radius:50%;border:4px solid #ddd6fe;border-top-color:#6d28d9;animation:bsp 900ms linear infinite}@keyframes bsp{to{transform:rotate(360deg)}}#boot .t1{font-size:17px;font-weight:800}#boot .t2{font-size:12.5px;color:#6b7280}#boot .btn{margin-top:6px;padding:10px 18px;border-radius:999px;border:0;background:#6d28d9;color:#fff;font-size:14px;font-weight:700}#boot.hide{display:none}</style>';
 const BOOT_HTML = '<div id="boot"><div class="sp"></div><div class="t1">بنجهّز المحاضرات…</div><div class="t2">Loading your lectures</div></div>';
 const BOOT_JS = '<script>(function(){var el=document.getElementById("boot"),t0=Date.now(),done=false,slow=false;'
-  + 'function ready(){try{return typeof SUBJECTS!=="undefined"&&SUBJECTS.ct&&SUBJECTS.ct.titles.length===4&&SUBJECTS.bio&&SUBJECTS.bio.titles.length===4&&!!SUBJECTS.mri&&!!DATA.ct4&&!!DATA.bio4&&!!DATA.mri1}catch(e){return false}}'
+  + 'function ready(){try{return typeof SUBJECTS!=="undefined"&&SUBJECTS.ct&&SUBJECTS.ct.titles.length===4&&SUBJECTS.bio&&SUBJECTS.bio.titles.length>=4&&!!SUBJECTS.mri&&!!DATA.ct4&&!!DATA.bio4&&!!DATA.mri1}catch(e){return false}}'
   + 'function hide(){if(done)return;done=true;if(el)el.className="hide";try{if(typeof render==="function"&&!cur)render()}catch(e){}}'
   + 'function askRetry(){if(done||slow)return;slow=true;if(!el)return;el.innerHTML=\'<div class="t1">المحاضرات مش وصلت</div><div class="t2">The lectures did not load. Check the connection and try again.</div>\';var b=document.createElement("button");b.className="btn";b.textContent="حاول تاني · Retry";b.onclick=function(){location.reload()};el.appendChild(b)}'
   + 'function tick(){if(done)return;if(ready()){hide();return}if(Date.now()-t0>12000){askRetry();return}setTimeout(tick,50)}'
