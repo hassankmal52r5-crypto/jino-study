@@ -1,5 +1,5 @@
-const CACHE = "jinostudy-v44";
-const ASSETS = ["./", "index.html", "manifest.webmanifest", "figs.js", "extra.js", "jino-more.js", "figs2.js", "figs3_np.js", "figs3_photo.js", "figs3_tech.js", "icon-192.svg", "icon-512.svg", "icon-maskable-512.svg", "icon-quiz-192.png"];
+const CACHE = "jinostudy-v45";
+const ASSETS = ["./", "index.html", "manifest.webmanifest", "figs.js", "extra.js", "jino-more.js", "jino-bio5.js", "figs2.js", "figs3_np.js", "figs3_photo.js", "figs3_tech.js", "icon-192.svg", "icon-512.svg", "icon-maskable-512.svg", "icon-quiz-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map(a=>new Request(a,{cache:"reload"})))).then(() => self.skipWaiting()));
 });
@@ -10,7 +10,7 @@ self.addEventListener("activate", (e) => {
 /* served-page decoration: loading screen, content chunks, credit line */
 const CREDIT = '<div id="hk-credit" style="position:fixed;bottom:3px;left:0;right:0;text-align:center;font-size:10px;font-family:system-ui,sans-serif;opacity:.45;pointer-events:none;z-index:99999;direction:ltr;line-height:1.4">Designed by R.t:Hassan kmal</div>';
 const V = "?v=44";
-const TAG = '<script src="figs2.js' + V + '" defer></' + 'script><script src="figs3_np.js' + V + '" defer></' + 'script><script src="figs3_photo.js' + V + '" defer></' + 'script><script src="figs3_tech.js' + V + '" defer></' + 'script><script src="extra.js' + V + '" defer></' + 'script><script src="jino-more.js' + V + '" defer></' + 'script>';
+const TAG = '<script src="figs2.js' + V + '" defer></' + 'script><script src="figs3_np.js' + V + '" defer></' + 'script><script src="figs3_photo.js' + V + '" defer></' + 'script><script src="figs3_tech.js' + V + '" defer></' + 'script><script src="extra.js' + V + '" defer></' + 'script><script src="jino-more.js' + V + '" defer></' + 'script><script src="jino-bio5.js' + V + '" defer></' + 'script>';
 const BOOT_CSS = '<style id="bootcss">#boot{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:#f5f3ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#4c1d95}#boot .sp{width:38px;height:38px;border-radius:50%;border:4px solid #ddd6fe;border-top-color:#6d28d9;animation:bsp 900ms linear infinite}@keyframes bsp{to{transform:rotate(360deg)}}#boot .t1{font-size:17px;font-weight:800}#boot .t2{font-size:12.5px;color:#6b7280}#boot .btn{margin-top:6px;padding:10px 18px;border-radius:999px;border:0;background:#6d28d9;color:#fff;font-size:14px;font-weight:700}#boot.hide{display:none}</style>';
 const BOOT_HTML = '<div id="boot"><div class="sp"></div><div class="t1">بنجهّز المحاضرات…</div><div class="t2">Loading your lectures</div></div>';
 const BOOT_JS = '<script>(function(){var el=document.getElementById("boot"),t0=Date.now(),done=false,slow=false;'
