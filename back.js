@@ -2,7 +2,7 @@
    (a first visit, or a worker that has not taken over yet) */
 (function(){
  if(window.__jinoBoot)return; window.__jinoBoot=1;
- var ready=function(){try{return typeof SUBJECTS!=="undefined"&&SUBJECTS.ct&&SUBJECTS.ct.titles.length===4&&SUBJECTS.bio&&SUBJECTS.bio.titles.length===4&&!!SUBJECTS.mri&&!!DATA.ct4&&!!DATA.bio4&&!!DATA.mri1}catch(e){return false}};
+ var ready=function(){try{return typeof SUBJECTS!=="undefined"&&SUBJECTS.ct&&SUBJECTS.ct.titles.length===4&&SUBJECTS.bio&&SUBJECTS.bio.titles.length>=4&&!!SUBJECTS.mri&&!!DATA.ct4&&!!DATA.bio4&&!!DATA.mri1}catch(e){return false}};
  if(document.getElementById("boot")){
   /* the service worker already put the loading screen and the chunks in the page */
   if(!document.querySelector('script[src*="jino-more"]'))return;
