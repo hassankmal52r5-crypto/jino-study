@@ -2,7 +2,7 @@
    (a first visit, or a worker that has not taken over yet) */
 (function(){
  if(window.__jinoBoot)return; window.__jinoBoot=1;
- var ready=function(){try{return typeof SUBJECTS!=="undefined"&&SUBJECTS.ct&&SUBJECTS.ct.titles.length===4&&SUBJECTS.bio&&SUBJECTS.bio.titles.length>=4&&!!SUBJECTS.mri&&!!DATA.ct4&&!!DATA.bio4&&!!DATA.mri1}catch(e){return false}};
+ var ready=function(){try{return typeof SUBJECTS!=="undefined"&&SUBJECTS.ct&&SUBJECTS.ct.titles.length>=5&&SUBJECTS.bio&&SUBJECTS.bio.titles.length>=4&&!!SUBJECTS.mri&&!!DATA.ct4&&!!DATA.bio4&&!!DATA.mri1}catch(e){return false}};
  if(document.getElementById("boot")){
   /* the service worker already put the loading screen and the chunks in the page */
   if(!document.querySelector('script[src*="jino-more"]'))return;
@@ -13,7 +13,7 @@
  var el=document.createElement("div");el.id="boot";
  el.innerHTML='<div class="sp"></div><div class="t1">بنجهّز المحاضرات…</div><div class="t2">Loading your lectures</div>';
  (document.body||document.documentElement).insertBefore(el,(document.body||document.documentElement).firstChild);
- var chunks=["figs2.js?v=44","figs3_np.js?v=44","figs3_photo.js?v=44","figs3_tech.js?v=44","extra.js?v=44","jino-more.js?v=44"];
+ var chunks=["figs2.js?v=44","figs3_np.js?v=44","figs3_photo.js?v=44","figs3_tech.js?v=44","extra.js?v=44","jino-more.js?v=44","jino-bio5.js?v=44","jino-ct5.js?v=44"];
  if(!document.querySelector('script[src*="jino-more"]')){
   chunks.forEach(function(src){var s=document.createElement("script");s.src=src;s.async=false;s.defer=true;document.body.appendChild(s)});
  }
